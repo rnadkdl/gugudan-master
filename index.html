@@ -47,7 +47,19 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 .stat{display:flex;justify-content:space-around;text-align:center;margin:10px 0}
 .stat b{display:block;font-size:1.6rem}.stat span{font-size:.8rem;color:var(--sub)}
 .weak span{display:inline-block;margin:3px 6px 3px 0;padding:5px 10px;border-radius:8px;background:var(--l0)}
-@media (prefers-reduced-motion:reduce){#hpf.hit{animation:none}}
+@media (prefers-reduced-motion:reduce){#hpf.hit{animation:none}.q.fno,#pop.go{animation:none}}
+#xpf{height:100%;width:0;background:var(--warn);transition:width .4s}
+.meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--sub)}
+#pop{position:fixed;left:50%;top:26%;transform:translateX(-50%);font-size:2.2rem;font-weight:700;pointer-events:none;opacity:0;color:var(--good);white-space:nowrap}
+#pop.go{animation:up .9s ease-out}
+@keyframes up{15%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50px)}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--acc);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:.3s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.q.fok{animation:fok .4s}.q.fno{animation:fno .4s}
+@keyframes fok{30%{box-shadow:0 0 0 3px var(--good)}}
+@keyframes fno{25%{transform:translateX(-6px);box-shadow:0 0 0 3px var(--bad)}60%{transform:translateX(6px)}}
+.q[data-m="2"]{box-shadow:0 0 14px -4px var(--acc)}.q[data-m="3"]{box-shadow:0 0 20px -2px var(--acc);border-color:var(--acc)}
+.q[data-m="4"]{box-shadow:0 0 26px 0 var(--warn);border-color:var(--warn)}
 .top{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--sub);margin:2px 2px 8px}
 .top #combo{color:var(--acc)}
 .hp{height:6px;margin:0 0 10px}
@@ -72,6 +84,11 @@ h1{letter-spacing:-.02em}
 
 <div id="home">
   <div class="card">
+    <div class="meta" style="align-items:baseline"><b id="tier" style="font-size:1.4rem"></b><span id="streak"></span></div>
+    <div class="hp" style="margin:8px 0 4px"><div id="xpf"></div></div>
+    <div class="meta"><span id="xpt"></span><span id="bestt"></span></div>
+  </div>
+  <div class="card">
     <h1>곱셈 약점 정복</h1>
     <p>틀려도 괜찮아요. 못하는 칸만 골라서 연습하고, 기록은 이 기기에만 저장돼요.</p>
     <h2>내 곱셈 지도 <span id="cnt" style="float:right"></span></h2>
@@ -84,7 +101,8 @@ h1{letter-spacing:-.02em}
     <p id="selhint" style="margin:10px 0 0;font-size:.82rem"></p>
     <label class="row"><span>보기 도움 (4개 중 고르기)</span><input type="checkbox" id="choice"></label>
     <label class="row"><span>효과음</span><input type="checkbox" id="snd"></label>
-    <button class="btn" id="go">약점 정복 시작</button>
+    <button class="btn" id="go">약점 정복 라운드</button>
+    <button class="btn ghost" id="goT">60초 타임어택</button>
     <div style="text-align:center;margin-top:8px"><button class="link" id="reset">기록 지우기</button></div>
   </div>
 </div>
@@ -102,8 +120,8 @@ h1{letter-spacing:-.02em}
 
 <div id="result" class="hidden">
   <div class="card" style="text-align:center">
-    <h1>라운드 클리어</h1>
-    <div class="stat"><div><b id="r1"></b><span>정확도</span></div><div><b id="r2"></b><span>평균 속도</span></div><div><b id="r3"></b><span>새로 숙달</span></div></div>
+    <h1 id="rt">라운드 클리어</h1>
+    <div class="stat"><div><b id="r1"></b><span id="l1"></span></div><div><b id="r2"></b><span id="l2"></span></div><div><b id="r3"></b><span id="l3"></span></div></div>
     <p id="msg"></p>
     <div class="weak" id="weak"></div>
     <button class="btn" id="again">한 판 더</button>
@@ -112,9 +130,10 @@ h1{letter-spacing:-.02em}
 </div>
 
 </div>
+<div id="pop"></div><div id="toast"></div>
 <script>
 const $=id=>document.getElementById(id),D=[2,3,4,5,6,7,8,9];
-const KEY='gm-v1';let S={st:{},won:0,sel:D.slice(),choice:false,snd:false},R=null;
+const KEY='gm-v1';let S={st:{},won:0,sel:D.slice(),choice:false,snd:false,xp:0,best:0,d:{last:'',n:0}},R=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const fk=(a,b)=>Math.min(a,b)+'x'+Math.max(a,b);
@@ -133,7 +152,19 @@ function tip(a,b){const s=Math.min(a,b),l=Math.max(a,b);
   if(s===2)return `2단 요령: ${l}×2 = ${l} + ${l}`;
   return `아는 값에서 이어 가기: ${s}×${l-1} = ${s*(l-1)}에 ${s}를 더하면 ${s*l}`}
 
-function home(){view('home');
+const TIERS=[[0,'브론즈'],[500,'실버'],[1500,'골드'],[3500,'플래티넘'],[7000,'다이아']];
+const tierOf=()=>TIERS.reduce((a,t,i)=>S.xp>=t[0]?i:a,0);
+const mult=c=>c>=10?4:c>=6?3:c>=3?2:1;
+const vib=p=>{if(S.snd&&navigator.vibrate)navigator.vibrate(p)};
+function daily(){const t=new Date(),k=t.toLocaleDateString('sv'),y=new Date(t-864e5).toLocaleDateString('sv');
+  if(S.d.last===k)return;S.d.n=S.d.last===y?S.d.n+1:1;S.d.last=k}
+function profile(){const i=tierOf(),nx=TIERS[i+1];$('tier').textContent=TIERS[i][1];$('streak').textContent=S.d.n>1?`${S.d.n}일 연속 연습`:'';
+  $('xpf').style.width=nx?(S.xp-TIERS[i][0])/(nx[0]-TIERS[i][0])*100+'%':'100%';
+  $('xpt').textContent=nx?`${S.xp} / ${nx[0]} XP`:`${S.xp} XP (최고 티어)`;$('bestt').textContent=S.best?`타임어택 최고 ${S.best}점`:''}
+function popup(t){const e=$('pop');e.textContent=t;e.className='';void e.offsetWidth;e.className='go'}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+function flash(c){const q=document.querySelector('.q');q.classList.remove('fok','fno');void q.offsetWidth;q.classList.add(c)}
+function home(){view('home');profile();
   $('map').innerHTML='<b></b>'+D.map(b=>`<b>${b}</b>`).join('')+D.map(a=>`<b>${a}</b>`+D.map(b=>`<i data-l="${lvl(fk(a,b))}">${a*b}</i>`).join('')).join('');
   $('cnt').textContent=`숙달 ${mastered()} / ${allKeys.length}`;
   $('chips').innerHTML=D.map(d=>`<button class="chip${S.sel.includes(d)?' on':''}" data-d="${d}">${d}</button>`).join('');
@@ -145,16 +176,20 @@ function home(){view('home');
   $('choice').checked=S.choice;$('snd').checked=S.snd}
 $('all').onclick=()=>{S.sel=D.slice();save();home()};
 $('choice').onchange=e=>{S.choice=e.target.checked;save()};$('snd').onchange=e=>{S.snd=e.target.checked;save()};
-$('reset').onclick=()=>{if(confirm('이 기기의 연습 기록을 모두 지울까요?')){S.st={};S.won=0;save();home()}};
+$('reset').onclick=()=>{if(confirm('이 기기의 연습 기록을 모두 지울까요?')){S.st={};S.won=0;S.xp=0;S.best=0;S.d={last:'',n:0};save();home()}};
 
 function pickFact(){const due=R.redo.findIndex(r=>r.at<=R.n);if(due>=0)return R.redo.splice(due,1)[0].k;
   const pool=[...new Set(S.sel.flatMap(a=>D.map(b=>fk(a,b))))].filter(k=>k!==R.last);
   const w=pool.map(k=>[4,8,3,1][lvl(k)]);let r=Math.random()*w.reduce((x,y)=>x+y,0);
   for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0]}
 
-function begin(){R={hp:10,n:0,right:0,tot:0,last:null,redo:[],combo:0,time:0,before:mastered(),touched:new Set()};
-  view('play');bar();ask()}
-function bar(){$('hpf').style.width=(10-R.hp)*10+'%';$('prog').textContent=`정복도 ${(10-R.hp)*10}%`;$('combo').textContent=R.combo>1?`${R.combo}연속 정답`:''}
+function begin(mode){R={mode,hp:10,n:0,right:0,tot:0,last:null,redo:[],combo:0,time:0,score:0,xp:0,before:mastered(),over:false};
+  view('play');ask();
+  if(mode==='time'){R.end=Date.now()+60000;R.tm=setInterval(()=>{const l=Math.max(0,R.end-Date.now());
+    $('hpf').style.width=l/600+'%';bar();if(l<=0)finish()},100)}else $('hpf').style.width='0%';bar()}
+function bar(){const m=R.mode==='time';if(!m)$('hpf').style.width=(10-R.hp)*10+'%';
+  $('prog').textContent=(m?`${Math.ceil(Math.max(0,R.end-Date.now())/1000)}초`:`정복도 ${(10-R.hp)*10}%`)+` · ${R.score}점`;
+  $('combo').textContent=R.combo>1?`${R.combo}연속 ×${mult(R.combo)}`:'';document.querySelector('.q').dataset.m=mult(R.combo)}
 function ask(){R.n++;const k=pickFact();R.k=k;R.last=k;const[x,y]=k.split('x').map(Number),sw=Math.random()<.5;
   R.a=sw?y:x;R.b=sw?x:y;R.ans=x*y;R.t0=Date.now();R.hint=false;R.in='';R.done=false;
   $('qt').textContent=`${R.a} × ${R.b}`;$('ans').textContent='?';$('ans').className='';$('tip').textContent='';$('next').classList.add('hidden');
@@ -163,17 +198,23 @@ function ask(){R.n++;const k=pickFact();R.k=k;R.last=k;const[x,y]=k.split('x').m
     $('opts').innerHTML=shuffle([...o]).map(v=>`<button data-v="${v}">${v}</button>`).join('');
     [...$('opts').children].forEach(b=>b.onclick=()=>submit(+b.dataset.v,b))}}
 
-function submit(v,btn){if(R.done)return;R.done=true;const t=Date.now()-R.t0,ok=v===R.ans;
-  const s=S.st[R.k]||(S.st[R.k]={n:0,st:0,avg:0,w:0});s.n++;R.tot++;R.touched.add(R.k);
+function submit(v,btn){if(!R||R.done||R.over)return;R.done=true;const t=Date.now()-R.t0,ok=v===R.ans,m=R.mode==='time';
+  const s=S.st[R.k]||(S.st[R.k]={n:0,st:0,avg:0,w:0}),was=lvl(R.k);s.n++;R.tot++;
   if(S.choice)[...$('opts').children].forEach(b=>{if(+b.dataset.v===R.ans)b.classList.add('ok');else if(b===btn)b.classList.add('no')});
+  const next=ms=>setTimeout(()=>{if(R&&!R.over)ask()},ms);
   if(ok){if(!R.hint){s.st++;s.avg=s.avg?s.avg*.6+t*.4:t}R.right++;R.time+=t;R.combo++;
-    R.hp=Math.max(0,R.hp-(t<=4000&&!R.hint?2:1));const f=$('hpf');f.classList.remove('hit');void f.offsetWidth;f.classList.add('hit');
-    $('ans').textContent=R.ans;$('ans').className='ok';beep(660,.1);setTimeout(()=>beep(880,.12),80)}
-  else{s.st=0;s.w++;R.combo=0;R.redo.push({k:R.k,at:R.n+3});$('ans').textContent=v;$('ans').className='no';
-    $('tip').innerHTML=`정답은 <b>${R.ans}</b> · `+tip(R.a,R.b);$('next').classList.remove('hidden');beep(200,.2)}
+    const pts=Math.round((100+Math.round(Math.max(0,Math.min(1,(8000-t)/6000))*100))*mult(R.combo)*(R.hint?.5:1));
+    R.score+=pts;R.xp+=Math.round(pts/5);if(!m)R.hp=Math.max(0,R.hp-(t<=4000&&!R.hint?2:1));
+    const f=$('hpf');f.classList.remove('hit');void f.offsetWidth;f.classList.add('hit');
+    popup('+'+pts+(mult(R.combo)>1?` ×${mult(R.combo)}`:''));flash('fok');$('ans').textContent=R.ans;$('ans').className='ok';
+    beep(660,.1);setTimeout(()=>beep(880,.12),80);vib(15);
+    if(lvl(R.k)===3&&was<3)setTimeout(()=>toast(`${R.a} × ${R.b} 정복 완료`),500)}
+  else{s.st=0;s.w++;R.combo=0;R.redo.push({k:R.k,at:R.n+3});$('ans').textContent=v;$('ans').className='no';flash('fno');
+    $('tip').innerHTML=m?`정답 <b>${R.ans}</b>`:`정답은 <b>${R.ans}</b> · `+tip(R.a,R.b);beep(200,.2);vib([60,40,60]);
+    if(m)next(1000);else $('next').classList.remove('hidden')}
   save();bar();
-  if(R.hp<=0)return setTimeout(finish,800);
-  if(ok)setTimeout(ask,650)}
+  if(!m&&R.hp<=0)return setTimeout(finish,800);
+  if(ok)next(m?350:650)}
 
 function press(d){if(!R||R.done||$('play').classList.contains('hidden')||S.choice)return;
   if(d==='<')R.in=R.in.slice(0,-1);else R.in+=d;$('ans').textContent=R.in||'?';
@@ -182,15 +223,18 @@ function hint(){if(!R||R.done)return;R.hint=true;$('tip').innerHTML='힌트 · '
 $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'<',0,'힌트'].map(k=>`<button data-k="${k}">${k==='<'?'⌫':k}</button>`).join('');
 [...$('pad').children].forEach(b=>b.onclick=()=>b.dataset.k==='힌트'?hint():press(b.dataset.k));
 addEventListener('keydown',e=>{if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('<');else if(e.key==='Enter'&&!$('next').classList.contains('hidden'))ask()});
-$('next').onclick=ask;$('quit').onclick=()=>{R=null;home()};
+$('next').onclick=ask;$('quit').onclick=()=>{if(R)clearInterval(R.tm);R=null;home()};
 
-function finish(){S.won++;save();view('result');
-  $('r1').textContent=Math.round(R.right/R.tot*100)+'%';$('r2').textContent=R.right?(R.time/R.right/1000).toFixed(1)+'초':'-';
-  const up=mastered()-R.before;$('r3').textContent=up>0?'+'+up:'0';
-  $('msg').textContent=up>0?'새로 숙달한 칸이 생겼어요. 지도에서 초록색을 확인해 보세요!':'조금씩 쌓이고 있어요. 약한 칸이 줄어드는 게 보일 거예요.';
+function finish(){if(!R||R.over)return;R.over=true;R.done=true;clearInterval(R.tm);daily();S.xp+=R.xp;S.won++;
+  const m=R.mode==='time',nb=m&&R.score>S.best;if(nb)S.best=R.score;save();view('result');
+  $('rt').textContent=m?'타임어택 종료':'라운드 클리어';
+  const up=mastered()-R.before,v=m?[R.score+'점',R.right+'개','최고 '+S.best]:[R.tot?Math.round(R.right/R.tot*100)+'%':'-',R.right?(R.time/R.right/1000).toFixed(1)+'초':'-','+'+R.xp+' XP'];
+  ['1','2','3'].forEach((n,i)=>{$('r'+n).textContent=v[i];$('l'+n).textContent=(m?['점수','정답 수','최고 기록']:['정확도','평균 속도','획득 경험치'])[i]});
+  const i=tierOf(),nx=TIERS[i+1];
+  $('msg').textContent=(nb?'최고 기록을 갱신했어요. ':'')+(up>0?`새로 정복한 칸 ${up}개. `:'')+`현재 ${TIERS[i][1]}`+(nx?`, 다음 티어까지 ${nx[0]-S.xp} XP`:'');
   const weak=Object.keys(S.st).filter(k=>lvl(k)<=1).sort((a,b)=>S.st[b].w-S.st[a].w).slice(0,4);
   $('weak').innerHTML=weak.length?'<p style="margin-bottom:4px">다음에 집중할 문제</p>'+weak.map(k=>{const[x,y]=k.split('x');return`<span>${x}×${y}</span>`}).join(''):''}
-$('go').onclick=begin;$('again').onclick=begin;$('toHome').onclick=home;
+$('go').onclick=()=>begin('round');$('goT').onclick=()=>begin('time');$('again').onclick=()=>begin(R?R.mode:'round');$('toHome').onclick=home;
 home();
 </script>
 </body>
