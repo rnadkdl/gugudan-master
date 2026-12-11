@@ -50,9 +50,10 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 @media (prefers-reduced-motion:reduce){#hpf.hit{animation:none}.q.fno,#pop.go{animation:none}}
 #xpf{height:100%;width:0;background:var(--warn);transition:width .4s}
 .meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--sub)}
-#pop{position:fixed;left:50%;top:26%;transform:translateX(-50%);font-size:2.2rem;font-weight:700;pointer-events:none;opacity:0;color:var(--good);white-space:nowrap}
-#pop.go{animation:up .9s ease-out}
-@keyframes up{15%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50px)}}
+#pop{position:absolute;right:14px;top:12px;font-size:1.3rem;font-weight:700;color:var(--gold);pointer-events:none;opacity:0;white-space:nowrap}
+#pop.go{animation:up 1.1s ease-out}
+@keyframes up{15%{opacity:1;transform:translateY(0) scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+:root{--gold:#f5b84b}@media (prefers-color-scheme:light){:root{--gold:#c77f00}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--acc);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:.3s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .q.fok{animation:fok .4s}.q.fno{animation:fno .4s}
@@ -111,6 +112,7 @@ h1{letter-spacing:-.02em}
   <div class="top"><span id="prog"></span><span id="combo"></span><button class="link" id="quit">그만하기</button></div>
   <div class="hp"><div id="hpf"></div></div>
   <div class="card q">
+    <div id="pop"></div>
     <div id="qt"></div><div id="ans">?</div><div id="tip"></div>
     <div class="pad" id="pad"></div>
     <div class="opts hidden" id="opts"></div>
@@ -130,7 +132,7 @@ h1{letter-spacing:-.02em}
 </div>
 
 </div>
-<div id="pop"></div><div id="toast"></div>
+<div id="toast"></div>
 <script>
 const $=id=>document.getElementById(id),D=[2,3,4,5,6,7,8,9];
 const KEY='gm-v1';let S={st:{},won:0,sel:D.slice(),choice:false,snd:false,xp:0,best:0,d:{last:'',n:0}},R=null;
@@ -206,7 +208,7 @@ function submit(v,btn){if(!R||R.done||R.over)return;R.done=true;const t=Date.now
     const pts=Math.round((100+Math.round(Math.max(0,Math.min(1,(8000-t)/6000))*100))*mult(R.combo)*(R.hint?.5:1));
     R.score+=pts;R.xp+=Math.round(pts/5);if(!m)R.hp=Math.max(0,R.hp-(t<=4000&&!R.hint?2:1));
     const f=$('hpf');f.classList.remove('hit');void f.offsetWidth;f.classList.add('hit');
-    popup('+'+pts+(mult(R.combo)>1?` ×${mult(R.combo)}`:''));flash('fok');$('ans').textContent=R.ans;$('ans').className='ok';
+    popup('+'+pts);flash('fok');$('ans').textContent=R.ans;$('ans').className='ok';
     beep(660,.1);setTimeout(()=>beep(880,.12),80);vib(15);
     if(lvl(R.k)===3&&was<3)setTimeout(()=>toast(`${R.a} × ${R.b} 정복 완료`),500)}
   else{s.st=0;s.w++;R.combo=0;R.redo.push({k:R.k,at:R.n+3});$('ans').textContent=v;$('ans').className='no';flash('fno');
