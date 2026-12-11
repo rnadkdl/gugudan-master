@@ -32,9 +32,6 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
 .link{background:none;border:0;color:var(--sub);font:inherit;font-size:.82rem;text-decoration:underline;cursor:pointer;padding:6px}
 .boss{text-align:center}
-#face{font-size:4.2rem;line-height:1.2;transition:transform .15s}
-#face.hit{animation:hit .35s}
-@keyframes hit{25%{transform:translateX(-10px) rotate(-8deg)}60%{transform:translateX(8px) rotate(6deg)}}
 .hp{height:12px;background:var(--l0);border-radius:6px;overflow:hidden;margin:6px 0 2px}
 #hpf{height:100%;width:100%;background:var(--bad);transition:width .3s}
 .meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--sub)}
@@ -50,7 +47,24 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 .stat{display:flex;justify-content:space-around;text-align:center;margin:10px 0}
 .stat b{display:block;font-size:1.6rem}.stat span{font-size:.8rem;color:var(--sub)}
 .weak span{display:inline-block;margin:3px 6px 3px 0;padding:5px 10px;border-radius:8px;background:var(--l0)}
-@media (prefers-reduced-motion:reduce){#face.hit{animation:none}}
+@media (prefers-reduced-motion:reduce){#hpf.hit{animation:none}}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--sub);margin:2px 2px 8px}
+.top #combo{color:var(--acc)}
+.hp{height:6px;margin:0 0 10px}
+#hpf{width:0;background:var(--acc)}
+#hpf.hit{animation:glow .4s}
+@keyframes glow{40%{filter:brightness(1.8)}}
+.card{border-radius:12px}
+.btn,.pad button,.opts button,.chip{border-radius:10px}
+.map i{border-radius:4px}
+h1{letter-spacing:-.02em}
+.q{padding:14px}
+#qt{font-size:3rem;margin:0}
+#ans{font-size:1.9rem}
+#tip{min-height:2.6em;margin:2px 0 8px}
+.pad{gap:6px}
+.pad button,.opts button{padding:13px 0}
+.pad button[data-k="힌트"]{font-size:.95rem;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -76,23 +90,19 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 </div>
 
 <div id="play" class="hidden">
-  <div class="card boss">
-    <div id="face">👾</div>
-    <div class="hp"><div id="hpf"></div></div>
-    <div class="meta"><span id="combo"></span><span id="prog"></span></div>
-  </div>
-  <div class="card">
+  <div class="top"><span id="prog"></span><span id="combo"></span><button class="link" id="quit">그만하기</button></div>
+  <div class="hp"><div id="hpf"></div></div>
+  <div class="card q">
     <div id="qt"></div><div id="ans">?</div><div id="tip"></div>
     <div class="pad" id="pad"></div>
     <div class="opts hidden" id="opts"></div>
     <button class="btn hidden" id="next">다음 문제</button>
-    <div style="text-align:center"><button class="link" id="quit">그만하기</button></div>
   </div>
 </div>
 
 <div id="result" class="hidden">
   <div class="card" style="text-align:center">
-    <div style="font-size:3rem">🎯</div><h1>괴물 격파!</h1>
+    <h1>라운드 클리어</h1>
     <div class="stat"><div><b id="r1"></b><span>정확도</span></div><div><b id="r2"></b><span>평균 속도</span></div><div><b id="r3"></b><span>새로 숙달</span></div></div>
     <p id="msg"></p>
     <div class="weak" id="weak"></div>
@@ -143,8 +153,8 @@ function pickFact(){const due=R.redo.findIndex(r=>r.at<=R.n);if(due>=0)return R.
   for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0]}
 
 function begin(){R={hp:10,n:0,right:0,tot:0,last:null,redo:[],combo:0,time:0,before:mastered(),touched:new Set()};
-  view('play');$('face').textContent=pick(['👾','👹','🤖','🐙']);bar();ask()}
-function bar(){$('hpf').style.width=R.hp*10+'%';$('prog').textContent=`체력 ${R.hp}/10`;$('combo').textContent=R.combo>1?`🔥 ${R.combo}연속`:''}
+  view('play');bar();ask()}
+function bar(){$('hpf').style.width=(10-R.hp)*10+'%';$('prog').textContent=`정복도 ${(10-R.hp)*10}%`;$('combo').textContent=R.combo>1?`${R.combo}연속 정답`:''}
 function ask(){R.n++;const k=pickFact();R.k=k;R.last=k;const[x,y]=k.split('x').map(Number),sw=Math.random()<.5;
   R.a=sw?y:x;R.b=sw?x:y;R.ans=x*y;R.t0=Date.now();R.hint=false;R.in='';R.done=false;
   $('qt').textContent=`${R.a} × ${R.b}`;$('ans').textContent='?';$('ans').className='';$('tip').textContent='';$('next').classList.add('hidden');
@@ -157,7 +167,7 @@ function submit(v,btn){if(R.done)return;R.done=true;const t=Date.now()-R.t0,ok=v
   const s=S.st[R.k]||(S.st[R.k]={n:0,st:0,avg:0,w:0});s.n++;R.tot++;R.touched.add(R.k);
   if(S.choice)[...$('opts').children].forEach(b=>{if(+b.dataset.v===R.ans)b.classList.add('ok');else if(b===btn)b.classList.add('no')});
   if(ok){if(!R.hint){s.st++;s.avg=s.avg?s.avg*.6+t*.4:t}R.right++;R.time+=t;R.combo++;
-    R.hp=Math.max(0,R.hp-(t<=4000&&!R.hint?2:1));$('face').classList.remove('hit');void $('face').offsetWidth;$('face').classList.add('hit');
+    R.hp=Math.max(0,R.hp-(t<=4000&&!R.hint?2:1));const f=$('hpf');f.classList.remove('hit');void f.offsetWidth;f.classList.add('hit');
     $('ans').textContent=R.ans;$('ans').className='ok';beep(660,.1);setTimeout(()=>beep(880,.12),80)}
   else{s.st=0;s.w++;R.combo=0;R.redo.push({k:R.k,at:R.n+3});$('ans').textContent=v;$('ans').className='no';
     $('tip').innerHTML=`정답은 <b>${R.ans}</b> · `+tip(R.a,R.b);$('next').classList.remove('hidden');beep(200,.2)}
@@ -168,9 +178,9 @@ function submit(v,btn){if(R.done)return;R.done=true;const t=Date.now()-R.t0,ok=v
 function press(d){if(!R||R.done||$('play').classList.contains('hidden')||S.choice)return;
   if(d==='<')R.in=R.in.slice(0,-1);else R.in+=d;$('ans').textContent=R.in||'?';
   if(R.in.length>=String(R.ans).length)submit(+R.in)}
-function hint(){if(!R||R.done)return;R.hint=true;$('tip').innerHTML='💡 '+tip(R.a,R.b)}
-$('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'<',0,'💡'].map(k=>`<button data-k="${k}">${k==='<'?'⌫':k}</button>`).join('');
-[...$('pad').children].forEach(b=>b.onclick=()=>b.dataset.k==='💡'?hint():press(b.dataset.k));
+function hint(){if(!R||R.done)return;R.hint=true;$('tip').innerHTML='힌트 · '+tip(R.a,R.b)}
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'<',0,'힌트'].map(k=>`<button data-k="${k}">${k==='<'?'⌫':k}</button>`).join('');
+[...$('pad').children].forEach(b=>b.onclick=()=>b.dataset.k==='힌트'?hint():press(b.dataset.k));
 addEventListener('keydown',e=>{if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('<');else if(e.key==='Enter'&&!$('next').classList.contains('hidden'))ask()});
 $('next').onclick=ask;$('quit').onclick=()=>{R=null;home()};
 
