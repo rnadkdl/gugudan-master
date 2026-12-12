@@ -149,6 +149,7 @@ h1{letter-spacing:-.02em}
 const $=id=>document.getElementById(id),D=[2,3,4,5,6,7,8,9];
 const KEY='gm-v1';let S={st:{},won:0,sel:D.slice(),choice:false,sfx:true,xp:0,best:0,d:{last:'',n:0},th:'lilac',log:[],t:{d:'',n:0}},R=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+S.sel=(Array.isArray(S.sel)?S.sel:[]).map(Number).filter(d=>D.includes(d));if(!S.sel.length)S.sel=D.slice();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const fk=(a,b)=>Math.min(a,b)+'x'+Math.max(a,b);
 const lvl=k=>{const s=S.st[k];return !s?0:(s.st>=3&&s.avg<=6000)?3:s.st>=1?2:1};
@@ -196,7 +197,7 @@ function home(){view('home');profile();applyTh();
   $('map').innerHTML='<b></b>'+D.map(b=>`<b>${b}</b>`).join('')+D.map(a=>`<b>${a}</b>`+D.map(b=>`<i data-l="${lvl(fk(a,b))}">${a*b}</i>`).join('')).join('');
   $('cnt').textContent=`숙달 ${mastered()} / ${allKeys.length}`;
   $('chips').innerHTML=D.map(d=>`<button class="chip${S.sel.includes(d)?' on':''}" data-d="${d}">${d}</button>`).join('');
-  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const d=+c.dataset.d;
+  document.querySelectorAll('#chips .chip').forEach(c=>c.onclick=()=>{const d=+c.dataset.d;
     if(S.sel.length===D.length)S.sel=[d];
     else{const i=S.sel.indexOf(d);if(i>=0){if(S.sel.length>1)S.sel.splice(i,1)}else S.sel.push(d)}
     save();home()});
